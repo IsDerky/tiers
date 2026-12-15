@@ -31,7 +31,7 @@ pnpm install
 TIERS_MEMORIA=1 pnpm dev
 ```
 
-`piloto/` es la primera versión en HTML estático (sigue publicada en GitHub Pages).
+`piloto/` es la primera versión en HTML estático (`node piloto/construir.mjs` genera `piloto/tierlist.html`).
 
 ## Licencia
 
