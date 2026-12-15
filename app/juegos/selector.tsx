@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Barra } from "@/components/barra";
 import { Icono } from "@/components/iconos";
-import { cacheJuegos, cargarTablero, conJuegos, guardarJuegos, guardarTablero, idsDe, tableroVacio } from "@/lib/estado";
+import { completarJuegos, guardarJuegos, idCliente, recordarSala } from "@/lib/estado";
+import { idsDe } from "@/lib/tablero";
 import { CATEGORIAS, type Categoria, type Juego } from "@/lib/tipos";
 
 export function Selector() {
@@ -15,23 +16,22 @@ export function Selector() {
   const [cargando, setCargando] = useState(true);
   const [elegidos, setElegidos] = useState<Juego[]>([]);
   const [viendo, setViendo] = useState<number | null>(null);
+  const [sala, setSala] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const espera = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  // Lo que ya hay en el tablero sale marcado (para «Añadir más juegos»)
+  // Desde una tier list (?sala=) sus juegos salen marcados y «Clasificar» cambia esa sala
   useEffect(() => {
-    const t = cargarTablero();
-    if (!t) return;
-    const ids = idsDe(t), cache = cacheJuegos();
-    const conocidos = ids.map((id) => cache[id]).filter(Boolean);
-    setElegidos(conocidos);
-    const faltan = ids.filter((id) => !cache[id]);
-    if (faltan.length) {
-      fetch(`/api/juegos?ids=${faltan.join(",")}`).then((r) => r.json()).then((d) => {
-        guardarJuegos(d.juegos);
-        const c = cacheJuegos();
-        setElegidos(ids.map((id) => c[id]).filter(Boolean));
-      });
-    }
+    const id = new URLSearchParams(location.search).get("sala");
+    if (!id) return;
+    setSala(id);
+    fetch(`/api/sala/${id}?c=${idCliente()}`).then((r) => (r.ok ? r.json() : null)).then(async (d) => {
+      if (!d?.t) return;
+      const ids = idsDe(d.t);
+      const cache = await completarJuegos(ids);
+      setElegidos(ids.map((x) => cache[x]).filter(Boolean));
+    });
   }, []);
 
   useEffect(() => {
@@ -52,15 +52,24 @@ export function Selector() {
   function alternar(j: Juego) {
     setElegidos((e) => (e.some((x) => x.id === j.id) ? e.filter((x) => x.id !== j.id) : [...e, j]));
   }
-  function clasificar() {
+  async function clasificar() {
+    setEnviando(true);
+    setError(null);
     guardarJuegos(elegidos);
-    guardarTablero(conJuegos(cargarTablero() ?? tableroVacio(), elegidos.map((j) => j.id)));
-    router.push("/juegos/tablero");
+    const ids = elegidos.map((j) => j.id);
+    const r = sala
+      ? await fetch(`/api/sala/${sala}`, { method: "POST", body: JSON.stringify({ op: { tipo: "juegos", ids } }) })
+      : await fetch("/api/sala", { method: "POST", body: JSON.stringify({ ids }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) { setEnviando(false); setError(d.error ?? "No se pudo guardar"); return; }
+    const id = sala ?? d.id;
+    recordarSala(id);
+    router.push(`/t/${id}`);
   }
 
   return (
     <>
-      <Barra paso={1} />
+      <Barra paso={1} sala={sala} />
       <main className="selector">
         <h1>¿Entre qué juegos dudáis?</h1>
         <p className="sub">Marca los que quieras clasificar. Pasa el ratón por una portada para ver el tráiler.</p>
@@ -110,9 +119,10 @@ export function Selector() {
           {elegidos.slice(-8).map((j) => <span key={j.id} style={{ backgroundImage: `url("${j.portada}")` }} />)}
         </div>
         <div className="texto">
-          {elegidos.length ? <><b>{elegidos.length} {elegidos.length === 1 ? "juego" : "juegos"}</b> elegidos</> : "Elige al menos 2 juegos"}
+          {error ? <span style={{ color: "#f87171" }}>{error}</span>
+            : elegidos.length ? <><b>{elegidos.length} {elegidos.length === 1 ? "juego" : "juegos"}</b> elegidos</> : "Elige al menos 2 juegos"}
         </div>
-        <button className="cta" disabled={elegidos.length < 2} onClick={clasificar}>Clasificar <Icono n="flecha" /></button>
+        <button className="cta" disabled={elegidos.length < 2 || enviando} onClick={clasificar}>{sala ? "Volver al tablero" : "Clasificar"} <Icono n="flecha" /></button>
       </div>
     </>
   );

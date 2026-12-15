@@ -1,8 +1,15 @@
-import type { Metadata } from "next";
-import { TableroCliente } from "./tablero";
+"use client";
 
-export const metadata: Metadata = { title: "Clasificar · Tiers" };
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+import { salasRecientes } from "@/lib/estado";
 
+// Dirección antigua: lleva a la última tier list abierta en este navegador
 export default function Pagina() {
-  return <TableroCliente />;
+  const router = useRouter();
+  useEffect(() => {
+    const ultima = salasRecientes()[0];
+    router.replace(ultima ? `/t/${ultima}` : "/juegos");
+  }, [router]);
+  return null;
 }

@@ -183,3 +183,8 @@ svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-widt
   .etq { width: 70px; } .etq .letra { font-size: 22px; } .etq .txt { font-size: 10.5px; }
   .zona { gap: 6px; padding: 7px; }
 }
+
+/* Presencia en la sala */
+.titulo .aqui { display: inline-flex; align-items: center; gap: 7px; color: #86efac; font-size: 13px; font-weight: 500;
+  padding: 3px 10px; border-radius: 99px; background: rgba(74, 222, 128, .1); }
+.titulo .aqui i { width: 7px; height: 7px; border-radius: 99px; background: #4ade80; box-shadow: 0 0 0 3px rgba(74, 222, 128, .2); }

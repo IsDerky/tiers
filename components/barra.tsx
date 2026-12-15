@@ -8,13 +8,12 @@ export function Logo() {
   );
 }
 
-const PASOS = [
-  { n: 1, texto: "Elegir juegos", href: "/juegos" },
-  { n: 2, texto: "Clasificar", href: "/juegos/tablero" },
-  { n: 3, texto: "Compartir", href: null },
-];
-
-export function Barra({ paso, children }: { paso: 1 | 2; children?: React.ReactNode }) {
+export function Barra({ paso, sala, children }: { paso: 1 | 2; sala?: string | null; children?: React.ReactNode }) {
+  const PASOS = [
+    { n: 1, texto: "Elegir juegos", href: sala ? `/juegos?sala=${sala}` : "/juegos" },
+    { n: 2, texto: "Clasificar", href: sala ? `/t/${sala}` : null },
+    { n: 3, texto: "Compartir", href: null },
+  ];
   return (
     <nav className="nav">
       <Logo />
@@ -25,7 +24,7 @@ export function Barra({ paso, children }: { paso: 1 | 2; children?: React.ReactN
             <span key={p.n} style={{ display: "contents" }}>
               {i > 0 && <span>—</span>}
               {p.n === paso ? <b>{contenido}</b>
-                : p.n < paso && p.href ? <Link className="hecho" href={p.href}>{contenido}</Link>
+                : p.href && p.n !== paso && sala ? <Link className="hecho" href={p.href}>{contenido}</Link>
                 : <span>{contenido}</span>}
             </span>
           );
