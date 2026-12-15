@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tier list</title>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.6.2/dist/hls.light.min.js"></script>
+<style>
+  :root {
+    --fondo: #0f1115; --panel: #171a21; --borde: #262b36; --texto: #e8eaf0; --suave: #8b93a5;
+    --acento: #66c0f4; --carta-w: 76px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--fondo); color: var(--texto);
+    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  button { font: inherit; color: inherit; }
+  svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2;
+    stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .oculto { display: none !important; }
+
+  /* ---------- Elegir temática ---------- */
+  #tematicas { max-width: 860px; margin: 0 auto; padding: 64px 20px; }
+  #tematicas h1 { font-size: 34px; margin: 0 0 6px; letter-spacing: -.5px; }
+  #tematicas p.sub { color: var(--suave); margin: 0 0 32px; }
+  .rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+  .tema { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 10px;
+    padding: 20px; border-radius: 14px; border: 1px solid var(--borde); background: var(--panel);
+    text-align: left; cursor: pointer; transition: border-color .15s, transform .15s; }
+  .tema:not([disabled]):hover { border-color: var(--acento); transform: translateY(-2px); }
+  .tema svg.i { width: 28px; height: 28px; color: var(--acento); }
+  .tema b { font-size: 17px; }
+  .tema span { color: var(--suave); font-size: 13px; }
+  .tema[disabled] { cursor: default; opacity: .45; }
+  .tema[disabled] svg.i { color: var(--suave); }
+  .tema .pronto { position: absolute; top: 14px; right: 14px; font-size: 11px; padding: 2px 8px;
+    border-radius: 99px; border: 1px solid var(--borde); color: var(--suave); }
+
+  /* ---------- Tablero ---------- */
+  header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px;
+    padding: 12px 20px; background: rgba(15,17,21,.92); backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--borde); }
+  header h2 { margin: 0; font-size: 18px; }
+  header .cuenta { color: var(--suave); font-size: 13px; }
+  header .hueco { flex: 1; }
+  .boton { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border-radius: 9px;
+    border: 1px solid var(--borde); background: var(--panel); cursor: pointer; font-size: 14px; }
+  .boton:hover { border-color: #3a4150; }
+  .boton.activo { border-color: var(--acento); color: var(--acento); }
+  main { max-width: 1200px; margin: 0 auto; padding: 20px; }
+  .aviso { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 14px; padding: 10px 14px;
+    border-radius: 10px; border: 1px solid rgba(102,192,244,.35); background: rgba(102,192,244,.08); font-size: 14px; }
+  .aviso .hueco { flex: 1; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 60; padding: 10px 16px;
+    border-radius: 10px; background: #232835; border: 1px solid #343b4a; font-size: 14px; }
+  .ayuda { color: var(--suave); font-size: 13px; margin: 0 0 14px; display: flex; gap: 8px; align-items: center; }
+
+  .tiers { border: 1px solid var(--borde); border-radius: 12px; overflow: hidden; }
+  .fila { display: flex; min-height: calc(var(--carta-w) * 1.5 + 12px); border-top: 1px solid var(--borde); }
+  .fila:first-child { border-top: 0; }
+  .etiqueta { width: 112px; flex: none; display: flex; flex-direction: column; justify-content: center;
+    align-items: center; text-align: center; color: #111; padding: 6px; }
+  .etiqueta b { font-size: 30px; line-height: 1; }
+  .etiqueta small { font-size: 12px; font-weight: 600; margin-top: 4px; opacity: .8; }
+  .zona { flex: 1; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; padding: 6px;
+    background: var(--panel); transition: background .12s; }
+  .zona.encima { background: #1e2330; }
+
+  .bandeja { margin-top: 22px; }
+  .bandeja h3 { margin: 0 0 10px; font-size: 14px; color: var(--suave); font-weight: 600; }
+  .bandeja .zona { min-height: calc(var(--carta-w) * 1.5 + 12px); border: 1px dashed var(--borde);
+    border-radius: 12px; }
+
+  .carta { position: relative; width: var(--carta-w); aspect-ratio: 2 / 3; border-radius: 6px;
+    overflow: hidden; background: #222 center / cover no-repeat; cursor: grab; touch-action: none;
+    user-select: none; box-shadow: 0 1px 3px rgba(0,0,0,.5); transition: box-shadow .12s, outline-color .12s;
+    outline: 2px solid transparent; outline-offset: 1px; }
+  .carta:hover { outline-color: var(--acento); }
+  .carta.ancha { background-size: auto 100%; }
+  .carta.levantada { opacity: .25; }
+  .carta .steam { position: absolute; right: 4px; top: 4px; width: 22px; height: 22px; border-radius: 6px;
+    display: grid; place-items: center; background: rgba(0,0,0,.65); color: #fff; opacity: 0;
+    transition: opacity .12s; }
+  .carta:hover .steam { opacity: 1; }
+  .carta .steam svg.i { width: 13px; height: 13px; }
+  .fantasma { position: fixed; z-index: 50; pointer-events: none; transform: rotate(3deg) scale(1.06);
+    box-shadow: 0 10px 30px rgba(0,0,0,.6); cursor: grabbing; }
+
+  /* ---------- Vista previa con tráiler ---------- */
+  #vista { position: fixed; z-index: 40; width: 440px; max-width: calc(100vw - 20px); border-radius: 12px;
+    overflow: hidden; background: var(--panel); border: 1px solid #343b4a; box-shadow: 0 18px 50px rgba(0,0,0,.65);
+    pointer-events: none; opacity: 0; transform: scale(.97); transition: opacity .14s, transform .14s; }
+  #vista.visible { opacity: 1; transform: none; }
+  #vista.tocable { pointer-events: auto; }
+  #vista .pantalla { position: relative; aspect-ratio: 16 / 9; background: #000 center / cover; }
+  #vista video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  #vista .sin { position: absolute; left: 10px; bottom: 10px; font-size: 12px; padding: 3px 8px;
+    border-radius: 6px; background: rgba(0,0,0,.7); color: var(--suave); }
+  #vista .info { padding: 12px 14px 14px; }
+  #vista h4 { margin: 0 0 6px; font-size: 16px; }
+  #vista .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+  #vista .chip { font-size: 11.5px; padding: 2px 8px; border-radius: 99px; background: #232835; color: #c4cad6; }
+  #vista .chip.coop { background: rgba(102,192,244,.15); color: var(--acento); }
+  #vista p { margin: 0; color: #b8bfcc; font-size: 13px; display: -webkit-box; -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical; overflow: hidden; }
+
+  @media (max-width: 640px) {
+    :root { --carta-w: 62px; }
+    .etiqueta { width: 64px; }
+    .etiqueta small { font-size: 10px; }
+    .etiqueta b { font-size: 22px; }
+    header { padding: 10px 12px; flex-wrap: wrap; }
+    main { padding: 12px; }
+    .boton .txt { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-mando" viewBox="0 0 24 24"><path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"/><path d="M17.3 5H6.7a4 4 0 0 0-3.95 3.37l-1.05 6.6A3 3 0 0 0 4.66 18.5a3 3 0 0 0 2.4-1.2L8.5 15.5h7l1.44 1.8a3 3 0 0 0 2.4 1.2 3 3 0 0 0 2.96-3.53l-1.05-6.6A4 4 0 0 0 17.3 5z"/></symbol>
+  <symbol id="i-peli" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="18" rx="2"/><path d="M7 3v18M17 3v18M2 9h5M2 15h5M17 9h5M17 15h5"/></symbol>
+  <symbol id="i-tele" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="m17 2-5 5-5-5"/></symbol>
+  <symbol id="i-estrella" viewBox="0 0 24 24"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></symbol>
+  <symbol id="i-musica" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
+  <symbol id="i-atras" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-sonido" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></symbol>
+  <symbol id="i-mudo" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="m22 9-6 6M16 9l6 6"/></symbol>
+  <symbol id="i-reiniciar" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+  <symbol id="i-externo" viewBox="0 0 24 24"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+  <symbol id="i-enlace" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></symbol>
+  <symbol id="i-mano" viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></symbol>
+</svg>
+
+<!-- Pantalla 1: temáticas -->
+<section id="tematicas">
+  <h1>Tier list</h1>
+  <p class="sub">Elige una temática para empezar.</p>
+  <div class="rejilla">
+    <button class="tema" data-tema="steam">
+      <svg class="i"><use href="#i-mando"/></svg>
+      <b>Juegos de Steam</b>
+      <span>Pasa el ratón por una portada para ver el tráiler</span>
+    </button>
+    <button class="tema" disabled><span class="pronto">Pronto</span>
+      <svg class="i"><use href="#i-peli"/></svg><b>Películas</b><span>Próximamente</span></button>
+    <button class="tema" disabled><span class="pronto">Pronto</span>
+      <svg class="i"><use href="#i-tele"/></svg><b>Series</b><span>Próximamente</span></button>
+    <button class="tema" disabled><span class="pronto">Pronto</span>
+      <svg class="i"><use href="#i-estrella"/></svg><b>Anime</b><span>Próximamente</span></button>
+    <button class="tema" disabled><span class="pronto">Pronto</span>
+      <svg class="i"><use href="#i-musica"/></svg><b>Música</b><span>Próximamente</span></button>
+  </div>
+</section>
+
+<!-- Pantalla 2: tablero -->
+<section id="tablero" class="oculto">
+  <header>
+    <button class="boton" id="volver" title="Cambiar de temática"><svg class="i"><use href="#i-atras"/></svg><span class="txt">Temáticas</span></button>
+    <h2>Juegos de Steam</h2>
+    <span class="cuenta" id="cuenta"></span>
+    <span class="hueco"></span>
+    <button class="boton" id="sonido"><svg class="i"><use href="#i-sonido"/></svg><span class="txt">Sonido</span></button>
+    <button class="boton" id="compartir" title="Copiar un enlace con cómo has colocado los juegos"><svg class="i"><use href="#i-enlace"/></svg><span class="txt">Compartir mi lista</span></button>
+    <button class="boton" id="reiniciar" title="Devolver todos los juegos abajo"><svg class="i"><use href="#i-reiniciar"/></svg><span class="txt">Reiniciar</span></button>
+  </header>
+  <main>
+    <div class="aviso oculto" id="aviso">
+      <span>Estás viendo una lista que te han compartido. Puedes moverla a tu gusto y compartir la tuya.</span>
+      <span class="hueco"></span>
+      <button class="boton" id="volverMia">Volver a la mía</button>
+    </div>
+    <p class="ayuda"><svg class="i"><use href="#i-mano"/></svg>
+      <span id="textoAyuda">Arrastra cada juego a su fila. Deja el ratón encima de una portada para ver el tráiler.</span></p>
+    <div class="tiers" id="tiers"></div>
+    <div class="bandeja">
+      <h3>Sin colocar</h3>
+      <div class="zona" data-tier="pool" id="pool"></div>
+    </div>
+  </main>
+</section>
+
+<div id="vista">
+  <div class="pantalla"><video playsinline loop preload="none"></video><span class="sin oculto">Sin tráiler</span></div>
+  <div class="info"><h4></h4><div class="chips"></div><p></p></div>
+</div>
+
+<script>
+const JUEGOS = /*DATOS*/[];
+const TIERS = [
+  { id: "S", texto: "¡Este!",            color: "#ff7f7f" },
+  { id: "A", texto: "Me apetece mucho",  color: "#ffbf7f" },
+  { id: "B", texto: "Puede ser",         color: "#ffdf7f" },
+  { id: "C", texto: "Meh",               color: "#bfff7f" },
+  { id: "D", texto: "Ni de broma",       color: "#7fbfff" },
+];
+const CLAVE = "tierlist:steam:v1";
+const porId = new Map(JUEGOS.map(j => [j.id, j]));
+const $ = s => document.querySelector(s);
+const tactil = matchMedia("(hover: none)").matches;
+
+/* ---------- Enlaces compartidos: ?l=S-413150-620_A-105600 ---------- */
+const compartida = new URLSearchParams(location.search).get("l");
+let clave = CLAVE;
+function codificar() {
+  return [...document.querySelectorAll("#tiers .zona")]
+    .filter(z => z.children.length)
+    .map(z => [z.dataset.tier, ...[...z.children].map(c => c.dataset.id)].join("-"))
+    .join("_");
+}
+function decodificar(txt) {
+  const e = {};
+  for (const trozo of txt.split("_")) {
+    const [t, ...ids] = trozo.split("-");
+    if (TIERS.some(x => x.id === t)) e[t] = ids.map(Number);
+  }
+  return e;
+}
+if (compartida) {
+  clave = "tierlist:steam:compartida:" + compartida; // sus cambios no pisan tu lista
+  if (!localStorage.getItem(clave)) localStorage.setItem(clave, JSON.stringify(decodificar(compartida)));
+}
+
+/* ---------- Estado guardado ---------- */
+function cargar() {
+  let e = {};
+  try { e = JSON.parse(localStorage.getItem(clave)) || {}; } catch {}
+  const usados = new Set();
+  const estado = {};
+  for (const t of [...TIERS.map(t => t.id), "pool"]) {
+    estado[t] = (e[t] || []).filter(id => porId.has(id) && !usados.has(id) && usados.add(id));
+  }
+  for (const j of JUEGOS) if (!usados.has(j.id)) estado.pool.push(j.id); // juegos nuevos, abajo
+  return estado;
+}
+function guardar() {
+  const e = {};
+  document.querySelectorAll(".zona").forEach(z => {
+    e[z.dataset.tier] = [...z.children].map(c => Number(c.dataset.id));
+  });
+  localStorage.setItem(clave, JSON.stringify(e));
+  contar();
+}
+function contar() {
+  const fuera = $("#pool").children.length;
+  $("#cuenta").textContent = `${JUEGOS.length - fuera} de ${JUEGOS.length} colocados`;
+}
+
+/* ---------- Pintar ---------- */
+function carta(j) {
+  const c = document.createElement("div");
+  c.className = "carta" + (j.portada.includes("library_600x900") ? "" : " ancha");
+  c.dataset.id = j.id;
+  c.style.backgroundImage = `url("${j.portada}")`;
+  c.setAttribute("aria-label", j.nombre);
+  c.innerHTML = `<a class="steam" href="https://store.steampowered.com/app/${j.id}/" target="_blank" rel="noopener" title="Abrir en Steam"><svg class="i"><use href="#i-externo"/></svg></a>`;
+  return c;
+}
+function pintar() {
+  const estado = cargar();
+  const tiers = $("#tiers");
+  tiers.innerHTML = "";
+  for (const t of TIERS) {
+    const f = document.createElement("div");
+    f.className = "fila";
+    f.innerHTML = `<div class="etiqueta" style="background:${t.color}"><b>${t.id}</b><small>${t.texto}</small></div><div class="zona" data-tier="${t.id}"></div>`;
+    estado[t.id].forEach(id => f.lastChild.appendChild(carta(porId.get(id))));
+    tiers.appendChild(f);
+  }
+  const pool = $("#pool");
+  pool.innerHTML = "";
+  estado.pool.forEach(id => pool.appendChild(carta(porId.get(id))));
+  contar();
+}
+
+/* ---------- Tráiler ---------- */
+const vista = $("#vista"), video = vista.querySelector("video");
+let hls = null, temporizador = null, cartaVista = null;
+let sonido = localStorage.getItem("tierlist:sonido") !== "0";
+
+function pintarSonido() {
+  const b = $("#sonido");
+  b.classList.toggle("activo", sonido);
+  b.querySelector("use").setAttribute("href", sonido ? "#i-sonido" : "#i-mudo");
+  b.title = sonido ? "Tráileres con sonido" : "Tráileres sin sonido";
+  video.muted = !sonido;
+}
+function colocar(c) {
+  const r = c.getBoundingClientRect(), w = vista.offsetWidth, h = vista.offsetHeight, m = 10;
+  let x = r.right + 12;
+  if (x + w > innerWidth - m) x = r.left - w - 12;
+  if (x < m) x = Math.min(Math.max(m, r.left + r.width / 2 - w / 2), innerWidth - w - m);
+  let y = r.top + r.height / 2 - h / 2;
+  if (x === r.right + 12 || x === r.left - w - 12) {
+    y = Math.min(Math.max(m, y), innerHeight - h - m);
+  } else {
+    y = r.bottom + 10;                         // no cabe al lado: debajo o encima
+    if (y + h > innerHeight - m) y = Math.max(m, r.top - h - 10);
+  }
+  vista.style.left = x + "px";
+  vista.style.top = y + "px";
+}
+function mostrar(c) {
+  const j = porId.get(Number(c.dataset.id));
+  cartaVista = c;
+  vista.querySelector("h4").textContent = j.nombre;
+  const chips = [...j.generos.map(g => `<span class="chip">${g}</span>`)];
+  if (j.coop) chips.unshift(`<span class="chip coop">Cooperativo</span>`);
+  if (j.precio) chips.push(`<span class="chip">${j.precio}</span>`);
+  vista.querySelector(".chips").innerHTML = chips.join("");
+  vista.querySelector("p").textContent = j.descripcion;
+  vista.querySelector(".pantalla").style.backgroundImage = `url("${j.miniatura || j.cabecera}")`;
+  vista.querySelector(".sin").classList.toggle("oculto", !!j.trailer);
+  colocar(c);
+  vista.classList.add("visible");
+  vista.classList.toggle("tocable", tactil);
+  pararVideo();
+  if (!j.trailer) return;
+  video.muted = !sonido;
+  if (window.Hls && Hls.isSupported()) {
+    hls = new Hls({ capLevelToPlayerSize: true, startLevel: 1 });
+    hls.loadSource(j.trailer);
+    hls.attachMedia(video);
+  } else {
+    video.src = j.trailer; // Safari reproduce HLS de serie
+  }
+  video.play().catch(() => { video.muted = true; video.play().catch(() => {}); });
+}
+function pararVideo() {
+  if (hls) { hls.destroy(); hls = null; }
+  video.pause();
+  video.removeAttribute("src");
+  video.load();
+}
+function ocultar() {
+  clearTimeout(temporizador);
+  cartaVista = null;
+  vista.classList.remove("visible", "tocable");
+  pararVideo();
+}
+
+/* ---------- Arrastrar (ratón y dedo) ---------- */
+let arrastre = null;
+
+function zonaEn(x, y) {
+  const el = document.elementFromPoint(x, y);
+  return el && el.closest(".zona");
+}
+function antesDe(zona, x, y) {
+  for (const c of zona.children) {
+    if (c === arrastre.carta) continue;
+    const r = c.getBoundingClientRect();
+    if (y < r.top) return c;                                   // fila de más abajo
+    if (y <= r.bottom && x < r.left + r.width / 2) return c;  // misma fila, a su izquierda
+  }
+  return null;
+}
+
+document.addEventListener("pointerdown", e => {
+  const c = e.target.closest(".carta");
+  if (!c || e.target.closest(".steam") || e.button > 0) return;
+  arrastre = { carta: c, x0: e.clientX, y0: e.clientY, movido: false, fantasma: null, dx: 0, dy: 0 };
+});
+document.addEventListener("pointermove", e => {
+  if (!arrastre) return;
+  const a = arrastre;
+  if (!a.movido) {
+    if (Math.hypot(e.clientX - a.x0, e.clientY - a.y0) < 6) return;
+    a.movido = true;
+    ocultar();
+    const r = a.carta.getBoundingClientRect();
+    a.dx = a.x0 - r.left; a.dy = a.y0 - r.top;
+    a.fantasma = a.carta.cloneNode(true);
+    a.fantasma.classList.add("fantasma");
+    a.fantasma.style.width = r.width + "px";
+    document.body.appendChild(a.fantasma);
+    a.carta.classList.add("levantada");
+    document.body.style.cursor = "grabbing";
+  }
+  a.ultimo = { x: e.clientX, y: e.clientY };
+  if (!a.bucle) a.bucle = requestAnimationFrame(autoScroll);
+  mover(e.clientX, e.clientY);
+});
+function mover(x, y) {
+  const a = arrastre;
+  a.fantasma.style.left = x - a.dx + "px";
+  a.fantasma.style.top = y - a.dy + "px";
+  const z = zonaEn(x, y);
+  document.querySelectorAll(".zona.encima").forEach(x => x !== z && x.classList.remove("encima"));
+  if (z) {
+    z.classList.add("encima");
+    const ref = antesDe(z, x, y);
+    if (ref !== a.carta && (a.carta.parentNode !== z || a.carta.nextSibling !== ref)) z.insertBefore(a.carta, ref);
+  }
+}
+/* Cerca del borde de arriba o de abajo la página se desplaza sola mientras se arrastra */
+function autoScroll() {
+  const a = arrastre;
+  if (!a || !a.movido) return;
+  const { x, y } = a.ultimo, borde = 90;
+  let v = 0;
+  if (y < borde) v = -Math.ceil((borde - y) / 5);
+  else if (y > innerHeight - borde) v = Math.ceil((y - (innerHeight - borde)) / 5);
+  if (v) { scrollBy(0, v); mover(x, y); }
+  a.bucle = requestAnimationFrame(autoScroll);
+}
+function soltar() {
+  if (!arrastre) return;
+  const a = arrastre;
+  arrastre = null;
+  cancelAnimationFrame(a.bucle);
+  if (!a.movido) {                   // toque sin arrastrar: en móvil abre/cierra el tráiler
+    if (tactil) cartaVista === a.carta ? ocultar() : mostrar(a.carta);
+    return;
+  }
+  a.fantasma.remove();
+  a.carta.classList.remove("levantada");
+  document.body.style.cursor = "";
+  document.querySelectorAll(".zona.encima").forEach(x => x.classList.remove("encima"));
+  guardar();
+}
+document.addEventListener("pointerup", soltar);
+document.addEventListener("pointercancel", soltar);
+
+/* Hover con ratón: pequeña espera para no cargar tráileres al pasar de largo */
+document.addEventListener("pointerover", e => {
+  if (e.pointerType !== "mouse" || arrastre) return;
+  const c = e.target.closest(".carta");
+  if (!c || c === cartaVista) return;
+  clearTimeout(temporizador);
+  temporizador = setTimeout(() => mostrar(c), 250);
+});
+document.addEventListener("pointerout", e => {
+  if (e.pointerType !== "mouse") return;
+  const c = e.target.closest(".carta");
+  if (c && !c.contains(e.relatedTarget)) ocultar();
+});
+document.addEventListener("scroll", () => { if (!tactil) ocultar(); }, true);
+document.addEventListener("click", e => {
+  if (tactil && cartaVista && !e.target.closest(".carta") && !e.target.closest("#vista")) ocultar();
+});
+
+/* ---------- Pantallas y botones ---------- */
+function abrirTablero() {
+  $("#tematicas").classList.add("oculto");
+  $("#tablero").classList.remove("oculto");
+  location.hash = "steam";
+  pintar();
+}
+function abrirTematicas() {
+  ocultar();
+  $("#tablero").classList.add("oculto");
+  $("#tematicas").classList.remove("oculto");
+  history.replaceState(null, "", location.pathname);
+}
+document.querySelector('[data-tema="steam"]').addEventListener("click", abrirTablero);
+$("#volver").addEventListener("click", abrirTematicas);
+$("#sonido").addEventListener("click", () => {
+  sonido = !sonido;
+  localStorage.setItem("tierlist:sonido", sonido ? "1" : "0");
+  pintarSonido();
+});
+$("#reiniciar").addEventListener("click", () => {
+  if (!confirm("¿Devolver todos los juegos a «Sin colocar»?")) return;
+  localStorage.removeItem(clave);
+  if (compartida) localStorage.setItem(clave, "{}");
+  pintar();
+});
+function toast(txt) {
+  const t = document.createElement("div");
+  t.className = "toast";
+  t.textContent = txt;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2600);
+}
+$("#compartir").addEventListener("click", async () => {
+  const cod = codificar();
+  if (!cod) return toast("Coloca algún juego antes de compartir.");
+  const url = `${location.origin}${location.pathname}?l=${cod}#steam`;
+  try {
+    if (tactil && navigator.share) await navigator.share({ title: "Mi tier list de juegos", url });
+    else { await navigator.clipboard.writeText(url); toast("Enlace copiado. Pégaselo por Steam o WhatsApp."); }
+  } catch { prompt("Copia este enlace:", url); }
+});
+$("#volverMia").addEventListener("click", () => { location.href = location.pathname + "#steam"; });
+if (compartida) { $("#aviso").classList.remove("oculto"); abrirTablero(); }
+if (tactil) $("#textoAyuda").textContent = "Arrastra cada juego a su fila. Toca una portada para ver el tráiler.";
+pintarSonido();
+if (location.hash === "#steam") abrirTablero();
+</script>
+</body>
+</html>

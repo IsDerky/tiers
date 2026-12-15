@@ -1,0 +1,30 @@
+# Un appid de Steam por línea (el número de la URL de la tienda). Lo de después de # se ignora.
+# Tras editar: node construir.mjs
+413150   # Stardew Valley
+1426210  # It Takes Two
+2001120  # Split Fiction
+620      # Portal 2
+105600   # Terraria
+322330   # Don't Starve Together
+728880   # Overcooked! 2
+892970   # Valheim
+1966720  # Lethal Company
+739630   # Phasmophobia
+648800   # Raft
+1172620  # Sea of Thieves
+548430   # Deep Rock Galactic
+1225570  # Unravel Two
+1621690  # Core Keeper
+1623730  # Palworld
+1086940  # Baldur's Gate 3
+268910   # Cuphead
+962130   # Grounded
+550      # Left 4 Dead 2
+945360   # Among Us
+3241660  # R.E.P.O.
+3527290  # PEAK
+1509960  # PICO PARK
+526870   # Satisfactory
+427410   # Abiotic Factor
+553850   # HELLDIVERS 2
+367520   # Hollow Knight
