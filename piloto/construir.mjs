@@ -22,6 +22,20 @@ async function existe(url) {
   }
 }
 
+// Resumen de reseñas de todas las lenguas. /appreviews redirige a la portada desde dic-2026;
+// IStoreBrowseService/GetItems es lo que usa la tienda y no pide clave.
+async function valoracion(id) {
+  const input = { ids: [{ appid: Number(id) }], context: { language: "spanish", country_code: "ES" }, data_request: { include_reviews: true } };
+  try {
+    const r = await fetch(`https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=${encodeURIComponent(JSON.stringify(input))}`);
+    const s = (await r.json()).response?.store_items?.[0]?.reviews?.summary_filtered;
+    if (!s?.review_count) return null;
+    return { texto: s.review_score_label, nota: s.review_score, porcentaje: s.percent_positive, total: s.review_count };
+  } catch {
+    return null;
+  }
+}
+
 const juegos = [];
 for (const id of ids) {
   const r = await fetch(`https://store.steampowered.com/api/appdetails?appids=${id}&l=spanish&cc=es`);
@@ -47,6 +61,11 @@ for (const id of ids) {
     coop: (d.categories || []).some((c) => /cooperativ|co-op/i.test(c.description)),
     fecha: d.release_date?.date || "",
     precio: d.is_free ? "Gratis" : d.price_overview?.final_formatted || "",
+    precioAntes: d.price_overview?.discount_percent ? d.price_overview.initial_formatted : "",
+    descuento: d.price_overview?.discount_percent || 0,
+    modos: (d.categories || []).map((c) => c.description)
+      .filter((c) => /cooperativ|pvp|multijugador|un jugador|pantalla compartida/i.test(c)),
+    valoracion: await valoracion(id),
   };
   juegos.push(juego);
   console.log(`  ${id}: ${juego.nombre}${juego.trailer ? "" : " (sin tráiler)"}`);
